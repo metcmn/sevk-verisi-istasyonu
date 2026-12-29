@@ -2458,6 +2458,7 @@
         function normalizeInstitutionName(name) {
             return String(name || '')
                 .toLowerCase()
+                .replace(/ı/g, 'i')
                 .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
                 .replace(/[^a-z0-9\s]/g, ' ')
                 .replace(/\s+/g, ' ')
@@ -3011,15 +3012,31 @@ Bir değer görselde yoksa o anahtarı null yap. Sayısal değerleri yalnızca s
         // ===== Giriş / Şifre Koruması =====
         const LOGIN_USER = 'NECO';
         const LOGIN_PASS = '5487569.Mc';
+        // İkinci kullanıcı: parola düz metin olarak değil, yalnızca SHA-256 özeti olarak saklanır
+        const LOGIN_USER2 = 'mertbudak123';
+        const LOGIN_PASS2_HASH = '7bbf0cbc7d5e6b3d04ee0064cb9ae417d2d5dfab546ab5a6f72ee4f71805bf79';
 
-        function checkLogin(e) {
+        async function sha256Hex(str) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function checkLogin(e) {
             if (e) e.preventDefault();
             const u = document.getElementById('login-user').value;
             const p = document.getElementById('login-pass').value;
             const apik = (document.getElementById('login-apikey').value || '').trim();
             const errBox = document.getElementById('login-error');
             // Büyük/küçük harf duyarlı karşılaştırma
-            if (u === LOGIN_USER && p === LOGIN_PASS) {
+            let authed = (u === LOGIN_USER && p === LOGIN_PASS);
+            if (!authed && u === LOGIN_USER2) {
+                try {
+                    authed = ((await sha256Hex(p)) === LOGIN_PASS2_HASH);
+                } catch (_) {
+                    authed = false;
+                }
+            }
+            if (authed) {
                 if (!apik) {
                     errBox.textContent = 'Lütfen API anahtarınızı girin!';
                     errBox.classList.add('show');
