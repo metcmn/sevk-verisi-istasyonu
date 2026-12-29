@@ -3010,9 +3010,10 @@ Bir değer görselde yoksa o anahtarı null yap. Sayısal değerleri yalnızca s
         }
 
         // ===== Giriş / Şifre Koruması =====
+        // Parolalar düz metin olarak değil, yalnızca SHA-256 özeti olarak saklanır
         const LOGIN_USER = 'NECO';
-        const LOGIN_PASS = '5487569.Mc';
-        // İkinci kullanıcı: parola düz metin olarak değil, yalnızca SHA-256 özeti olarak saklanır
+        const LOGIN_PASS_HASH = '24edaa088ea76d5ba1d3639c594f58f7ee9440e73ffb2c86b770a9f67b0d3fc3';
+        // İkinci kullanıcı
         const LOGIN_USER2 = 'mertbudak123';
         const LOGIN_PASS2_HASH = '7bbf0cbc7d5e6b3d04ee0064cb9ae417d2d5dfab546ab5a6f72ee4f71805bf79';
 
@@ -3028,13 +3029,15 @@ Bir değer görselde yoksa o anahtarı null yap. Sayısal değerleri yalnızca s
             const apik = (document.getElementById('login-apikey').value || '').trim();
             const errBox = document.getElementById('login-error');
             // Büyük/küçük harf duyarlı karşılaştırma
-            let authed = (u === LOGIN_USER && p === LOGIN_PASS);
-            if (!authed && u === LOGIN_USER2) {
-                try {
+            let authed = false;
+            try {
+                if (u === LOGIN_USER) {
+                    authed = ((await sha256Hex(p)) === LOGIN_PASS_HASH);
+                } else if (u === LOGIN_USER2) {
                     authed = ((await sha256Hex(p)) === LOGIN_PASS2_HASH);
-                } catch (_) {
-                    authed = false;
                 }
+            } catch (_) {
+                authed = false;
             }
             if (authed) {
                 if (!apik) {
